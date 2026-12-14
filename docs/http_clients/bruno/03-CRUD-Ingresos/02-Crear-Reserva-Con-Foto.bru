@@ -1,0 +1,33 @@
+meta {
+  name: Crear Reserva con Foto (multipart)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/ingresos/
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:multipart-form {
+  servicio: Express
+  nombre: Ana Lopez
+  email: cliente1@example.com
+  telefono: 912345678
+  vehiculo: Sedan
+  direccion: Av Pajaritos 1234, Maipu
+  fechaReserva: 2026-12-23
+  horaReserva: 10:00
+  fotoVehiculo: @file(SELECCIONAR_FOTO_LOCAL.jpg)
+}
+
+script:post-response {
+  if (res.status === 201) {
+    bru.setEnvVar("ingreso_id", String(res.body.id));
+  }
+}

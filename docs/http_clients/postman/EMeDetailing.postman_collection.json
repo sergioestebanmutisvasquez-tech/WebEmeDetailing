@@ -1,0 +1,633 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d",
+    "name": "EMe Detailing API (Evaluación 4)",
+    "description": "Colección para probar JWT, CRUD completo de reservas (/api/ingresos/) con imagen multipart/form-data, permisos de segundo usuario, errores de validación y demostración cruzada con Bruno.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Autenticación JWT",
+      "item": [
+        {
+          "name": "POST Obtener JWT (Usuario 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.environment.set('access_token', data.access);",
+                  "    pm.environment.set('refresh_token', data.refresh);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "token", ""]
+            }
+          }
+        },
+        {
+          "name": "POST Renovar JWT (Refresh)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.environment.set('access_token', data.access);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/refresh/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "token", "refresh", ""]
+            }
+          }
+        },
+        {
+          "name": "POST Obtener JWT (Usuario 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const data = pm.response.json();",
+                  "    pm.environment.set('access_token_user2', data.access);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username_user2}}\",\n  \"password\": \"{{password_user2}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/token/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "token", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Catálogo de Servicios",
+      "item": [
+        {
+          "name": "GET Listar Servicios (Público)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/servicios/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "servicios", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - CRUD Reservas con Imagen",
+      "item": [
+        {
+          "name": "GET Listar Mis Reservas",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", ""]
+            }
+          }
+        },
+        {
+          "name": "POST Crear Reserva con Foto (multipart/form-data)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.environment.set('ingreso_id', String(data.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "servicio",
+                  "value": "Express",
+                  "type": "text"
+                },
+                {
+                  "key": "nombre",
+                  "value": "Ana Lopez",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "cliente1@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "telefono",
+                  "value": "912345678",
+                  "type": "text"
+                },
+                {
+                  "key": "vehiculo",
+                  "value": "Sedan",
+                  "type": "text"
+                },
+                {
+                  "key": "direccion",
+                  "value": "Av Pajaritos 1234, Maipu",
+                  "type": "text"
+                },
+                {
+                  "key": "fechaReserva",
+                  "value": "2026-12-20",
+                  "type": "text"
+                },
+                {
+                  "key": "horaReserva",
+                  "value": "10:00",
+                  "type": "text"
+                },
+                {
+                  "key": "fotoVehiculo",
+                  "type": "file",
+                  "src": "",
+                  "description": "Selecciona aquí un archivo .jpg o .png local en Postman"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", ""]
+            }
+          }
+        },
+        {
+          "name": "GET Detalle Reserva",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/{{ingreso_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "{{ingreso_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "GET Foto Protegida de Reserva",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/{{ingreso_id}}/foto/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "{{ingreso_id}}", "foto", ""]
+            }
+          }
+        },
+        {
+          "name": "PUT Actualizar Campos sin Perder Foto",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicio\": \"Full\",\n  \"nombre\": \"Ana Lopez\",\n  \"email\": \"cliente1@example.com\",\n  \"telefono\": \"912345678\",\n  \"vehiculo\": \"SUV\",\n  \"direccion\": \"Av Pajaritos 1234, Maipu\",\n  \"fechaReserva\": \"2026-12-20\",\n  \"horaReserva\": \"10:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/{{ingreso_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "{{ingreso_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "PATCH Reemplazar Foto (multipart/form-data)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "fotoVehiculo",
+                  "type": "file",
+                  "src": "",
+                  "description": "Selecciona una segunda imagen .jpg o .png local para reemplazar la anterior"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/{{ingreso_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "{{ingreso_id}}", ""]
+            }
+          }
+        },
+        {
+          "name": "DELETE Eliminar Reserva (204)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/{{ingreso_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "{{ingreso_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Pruebas de Error y Seguridad",
+      "item": [
+        {
+          "name": "GET Sin Token (401)",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", ""]
+            }
+          }
+        },
+        {
+          "name": "POST Imagen Inválida (400)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "servicio",
+                  "value": "Express",
+                  "type": "text"
+                },
+                {
+                  "key": "nombre",
+                  "value": "Ana Lopez",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "cliente1@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "telefono",
+                  "value": "912345678",
+                  "type": "text"
+                },
+                {
+                  "key": "vehiculo",
+                  "value": "Sedan",
+                  "type": "text"
+                },
+                {
+                  "key": "direccion",
+                  "value": "Av Pajaritos 1234, Maipu",
+                  "type": "text"
+                },
+                {
+                  "key": "fechaReserva",
+                  "value": "2026-12-21",
+                  "type": "text"
+                },
+                {
+                  "key": "horaReserva",
+                  "value": "10:00",
+                  "type": "text"
+                },
+                {
+                  "key": "fotoVehiculo",
+                  "type": "file",
+                  "src": "",
+                  "description": "Selecciona un archivo inválido (.txt o .pdf)"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", ""]
+            }
+          }
+        },
+        {
+          "name": "GET ID Inexistente (404)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/99999/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "99999", ""]
+            }
+          }
+        },
+        {
+          "name": "GET Segundo Usuario a Reserva Ajena (403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token_user2}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/{{ingreso_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "{{ingreso_id}}", ""]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Demostración Cruzada (Postman <-> Bruno)",
+      "item": [
+        {
+          "name": "[Paso 1] Crear en Postman (multipart)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "    pm.environment.set('ingreso_id', String(data.id));",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "servicio",
+                  "value": "Express",
+                  "type": "text"
+                },
+                {
+                  "key": "nombre",
+                  "value": "Demo Cruzada",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "cliente1@example.com",
+                  "type": "text"
+                },
+                {
+                  "key": "telefono",
+                  "value": "912345678",
+                  "type": "text"
+                },
+                {
+                  "key": "vehiculo",
+                  "value": "Citycar",
+                  "type": "text"
+                },
+                {
+                  "key": "direccion",
+                  "value": "Av Segunda Transversal 500, Maipu",
+                  "type": "text"
+                },
+                {
+                  "key": "fechaReserva",
+                  "value": "2026-12-22",
+                  "type": "text"
+                },
+                {
+                  "key": "horaReserva",
+                  "value": "11:00",
+                  "type": "text"
+                },
+                {
+                  "key": "fotoVehiculo",
+                  "type": "file",
+                  "src": "",
+                  "description": "Adjunta una foto local .jpg o .png"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", ""]
+            }
+          }
+        },
+        {
+          "name": "[Paso 3] Verificar en Postman Cambio Hecho en Bruno",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/ingresos/{{ingreso_id}}/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "ingresos", "{{ingreso_id}}", ""]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

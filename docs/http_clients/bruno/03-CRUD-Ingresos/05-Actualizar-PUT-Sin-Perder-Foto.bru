@@ -1,0 +1,28 @@
+meta {
+  name: Actualizar PUT sin Perder Foto
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{base_url}}/api/ingresos/{{ingreso_id}}/
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "servicio": "Full",
+    "nombre": "Ana Lopez",
+    "email": "cliente1@example.com",
+    "telefono": "912345678",
+    "vehiculo": "SUV",
+    "direccion": "Av Pajaritos 1234, Maipu",
+    "fechaReserva": "2026-12-23",
+    "horaReserva": "10:00"
+  }
+}

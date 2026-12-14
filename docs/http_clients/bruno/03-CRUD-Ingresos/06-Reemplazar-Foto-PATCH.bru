@@ -1,0 +1,19 @@
+meta {
+  name: Reemplazar Foto (PATCH multipart)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{base_url}}/api/ingresos/{{ingreso_id}}/
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:multipart-form {
+  fotoVehiculo: @file(SELECCIONAR_SEGUNDA_FOTO.png)
+}

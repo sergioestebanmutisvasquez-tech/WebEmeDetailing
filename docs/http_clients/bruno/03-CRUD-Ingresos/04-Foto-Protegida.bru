@@ -1,0 +1,15 @@
+meta {
+  name: Foto Protegida de Reserva
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{base_url}}/api/ingresos/{{ingreso_id}}/foto/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}

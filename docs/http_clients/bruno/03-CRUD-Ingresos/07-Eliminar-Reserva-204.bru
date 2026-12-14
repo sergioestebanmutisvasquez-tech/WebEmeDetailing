@@ -1,0 +1,15 @@
+meta {
+  name: Eliminar Reserva (204)
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{base_url}}/api/ingresos/{{ingreso_id}}/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}

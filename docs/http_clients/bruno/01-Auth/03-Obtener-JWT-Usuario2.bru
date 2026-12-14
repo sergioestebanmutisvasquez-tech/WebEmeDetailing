@@ -1,0 +1,24 @@
+meta {
+  name: Obtener JWT (Usuario 2)
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{base_url}}/api/token/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "{{username_user2}}",
+    "password": "{{password_user2}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setEnvVar("access_token_user2", res.body.access);
+  }
+}

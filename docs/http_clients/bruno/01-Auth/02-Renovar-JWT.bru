@@ -1,0 +1,23 @@
+meta {
+  name: Renovar JWT (Refresh)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{base_url}}/api/token/refresh/
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refresh": "{{refresh_token}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    bru.setEnvVar("access_token", res.body.access);
+  }
+}

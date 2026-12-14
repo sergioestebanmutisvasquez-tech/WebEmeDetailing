@@ -1,0 +1,15 @@
+meta {
+  name: Paso 2a - Consultar Reserva Creada en Postman
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/ingresos/{{ingreso_id}}/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}

@@ -85,7 +85,12 @@ class Ingreso(models.Model):
         return f"{self.nombre} - {self.servicio} ({self.fechaReserva})"
 
     def delete(self, *args, **kwargs):
-        if self.fotoVehiculo:
-            self.fotoVehiculo.delete(save=False)
+        foto_nombre = self.fotoVehiculo.name if self.fotoVehiculo else None
+        foto_storage = self.fotoVehiculo.storage if self.fotoVehiculo else None
+        pk_actual = self.pk
 
         super().delete(*args, **kwargs)
+
+        if foto_nombre and foto_storage:
+            from .validators import eliminar_archivo_si_no_compartido
+            eliminar_archivo_si_no_compartido(foto_storage, foto_nombre, exclude_id=pk_actual)

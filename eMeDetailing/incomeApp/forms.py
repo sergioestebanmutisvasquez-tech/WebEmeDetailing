@@ -1,9 +1,19 @@
 import re
-from datetime import datetime, timedelta, date, time
-from PIL import Image
 from django import forms
 from django.contrib.auth.models import User
 from .models import Ingreso
+from .validators import (
+    eliminar_archivo_si_no_compartido,
+    validar_direccion_cliente,
+    validar_disponibilidad_bloque,
+    validar_fecha_reserva,
+    validar_foto_vehiculo,
+    validar_hora_reserva,
+    validar_nombre_cliente,
+    validar_servicio_disponible,
+    validar_telefono_chileno,
+    validar_vehiculo_permitido,
+)
 
 
 class FormIngreso(forms.ModelForm):
@@ -12,80 +22,57 @@ class FormIngreso(forms.ModelForm):
         model = Ingreso
         exclude = ['cliente', 'servicio_fk', 'estado']
 
+    def clean_servicio(self):
+        return validar_servicio_disponible(self.cleaned_data.get('servicio'))
+
+    def clean_nombre(self):
+        return validar_nombre_cliente(self.cleaned_data.get('nombre'))
+
     def clean_telefono(self):
-        telefono = self.cleaned_data['telefono']
+        return validar_telefono_chileno(self.cleaned_data.get('telefono'))
 
-        if not telefono.isdigit():
-            raise forms.ValidationError(
-                "El teléfono debe contener solo números."
-            )
+    def clean_vehiculo(self):
+        return validar_vehiculo_permitido(self.cleaned_data.get('vehiculo'))
 
-        if len(telefono) != 9:
-            raise forms.ValidationError(
-                "El teléfono debe tener exactamente 9 números."
-            )
-
-        return telefono
+    def clean_direccion(self):
+        return validar_direccion_cliente(self.cleaned_data.get('direccion'))
 
     def clean_fechaReserva(self):
-        fecha = self.cleaned_data['fechaReserva']
-        if fecha < date.today():
-            raise forms.ValidationError("La fecha no puede ser anterior a hoy.")
-        return fecha
+        return validar_fecha_reserva(self.cleaned_data['fechaReserva'])
 
     def clean_horaReserva(self):
-        hora = self.cleaned_data['horaReserva']
-        if hora < time(9, 0) or hora > time(19, 0):
-            raise forms.ValidationError("La hora debe estar entre las 09:00 y las 19:00.")
-        return hora
+        return validar_hora_reserva(self.cleaned_data['horaReserva'])
 
     def clean_fotoVehiculo(self):
-        foto = self.cleaned_data.get('fotoVehiculo')
-
-        if foto:
-            try:
-                imagen = Image.open(foto)
-                imagen.verify()
-                foto.seek(0)
-            except Exception:
-                raise forms.ValidationError(
-                    "Debes seleccionar un archivo de imagen válido."
-                )
-
-        return foto
+        return validar_foto_vehiculo(self.cleaned_data.get('fotoVehiculo'))
 
     def clean(self):
         cleaned_data = super().clean()
-
         fecha = cleaned_data.get('fechaReserva')
         hora = cleaned_data.get('horaReserva')
 
         if fecha and hora:
-            nueva_inicio = datetime.combine(fecha, hora)
-            nueva_fin = nueva_inicio + timedelta(hours=3)
-
-            reservas = Ingreso.objects.filter(
-                fechaReserva=fecha
-            )
-
-            for reserva in reservas:
-                if reserva.id != self.instance.id:
-                    reserva_inicio = datetime.combine(
-                        reserva.fechaReserva,
-                        reserva.horaReserva
-                    )
-
-                    reserva_fin = reserva_inicio + timedelta(hours=3)
-
-                    if (nueva_inicio < reserva_fin and
-                            nueva_fin > reserva_inicio):
-                        raise forms.ValidationError(
-                            "Ese horario no está disponible. "
-                            "La reserva ocupa tres horas. "
-                            "Selecciona otro horario."
-                        )
+            validar_disponibilidad_bloque(fecha, hora, exclude_id=self.instance.pk)
 
         return cleaned_data
+
+    def save(self, commit=True):
+        old_foto_name = None
+        old_storage = None
+        if self.instance.pk and 'fotoVehiculo' in self.changed_data:
+            anterior = Ingreso.objects.filter(pk=self.instance.pk).first()
+            if anterior and anterior.fotoVehiculo:
+                old_foto_name = anterior.fotoVehiculo.name
+                old_storage = anterior.fotoVehiculo.storage
+
+        instancia = super().save(commit=commit)
+
+        if commit and old_foto_name and old_storage:
+            nuevo_nombre = instancia.fotoVehiculo.name if instancia.fotoVehiculo else None
+            if nuevo_nombre != old_foto_name:
+                eliminar_archivo_si_no_compartido(old_storage, old_foto_name, exclude_id=instancia.pk)
+
+        return instancia
 
 
 class FormRegistroCliente(forms.Form):

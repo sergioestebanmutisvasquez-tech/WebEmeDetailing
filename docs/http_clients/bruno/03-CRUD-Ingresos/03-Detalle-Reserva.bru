@@ -1,0 +1,15 @@
+meta {
+  name: Detalle Reserva
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/ingresos/{{ingreso_id}}/
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
