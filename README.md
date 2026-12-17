@@ -33,56 +33,37 @@ Conserva el sitio web tradicional con sesiones Django y expone servicios REST co
 
 ---
 
-## 3. Variables de entorno
+## 3. Configuración local
 
-Copia el archivo de ejemplo `eMeDetailing/.env.example` como `eMeDetailing/.env` y completa tus credenciales locales reales (`.env` está ignorado en `.gitignore` y **no debe subirse al repositorio**):
+Desde la raíz, copia `eMeDetailing/.env.example` a `eMeDetailing/.env` solo si aún no tienes ese archivo. Guarda allí tu propia `DJANGO_SECRET_KEY` y la contraseña local de MySQL. No publiques el archivo. Para generar una clave ejecuta en tu equipo:
 
-```env
-DJANGO_SECRET_KEY=cambia-esta-clave-secreta-local-por-una-segura
-
-# Base de datos principal (settings.py)
-DB_NAME=emedetailing_db
-DB_USER=root
-DB_PASSWORD=
-DB_HOST=127.0.0.1
-DB_PORT=3306
-
-# Base de datos MySQL separada y vacía para pruebas (settings_mysql.py)
-MYSQL_DEV_DB_NAME=emedetailing_mysql_dev
-MYSQL_DEV_USER=root
-MYSQL_DEV_PASSWORD=
-MYSQL_DEV_HOST=127.0.0.1
-MYSQL_DEV_PORT=3306
+```powershell
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
----
+Por defecto, `manage.py` carga `registroClientes.settings_mysql`. El servidor MySQL 8.4 de este equipo escucha en 3307. MariaDB ocupa el 3306. Si usas otro equipo, indica el puerto real de MySQL. Las variables `DB_*` corresponden a la configuración anterior.
 
-## 4. Verificación de MySQL vs. MariaDB y base de desarrollo vacía
+```env
+MYSQL_DEV_DB_NAME=emedetailing_mysql_dev
+MYSQL_DEV_USER=emedetailing
+MYSQL_DEV_PASSWORD='REEMPLAZAR'
+MYSQL_DEV_HOST=127.0.0.1
+MYSQL_DEV_PORT=3307
+```
 
-Aunque Django usa `"ENGINE": "django.db.backends.mysql"`, entornos como XAMPP/WAMP suelen ejecutar **MariaDB** en lugar de **MySQL**.
+## 4. Preparación de MySQL
 
-1. **Verifica el motor real** conectándote a tu servidor SQL y ejecutando:
-   ```sql
-   SELECT VERSION(), @@version_comment;
-   ```
-   - Si aparece `MariaDB`, el motor es MariaDB (no MySQL Community/Server).
-   - Para pruebas limpias con **MySQL real** sin tocar ni migrar tu base anterior, el proyecto incluye la configuración separada `registroClientes.settings_mysql` (con `charset='utf8mb4'` y `STRICT_TRANS_TABLES`).
+Comprueba la conexión en Workbench con `SELECT VERSION(), @@port;`. En una instalación nueva, crea el esquema `emedetailing_mysql_dev` con juego de caracteres `utf8mb4`. Crea la cuenta local `emedetailing` y asígnale permisos de lectura, escritura y modificación de tablas sobre ese esquema. No necesita administración global.
 
-2. **Crea una base de datos MySQL vacía** para pruebas:
-   ```sql
-   CREATE DATABASE emedetailing_mysql_dev CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
+Desde la raíz del repositorio ejecuta:
 
-3. **Ejecuta las migraciones únicamente sobre la base vacía**:
-   ```powershell
-   cd eMeDetailing
-   python manage.py check --settings=registroClientes.settings_mysql
-   python manage.py migrate --settings=registroClientes.settings_mysql
-   ```
+```powershell
+cd eMeDetailing
+python manage.py check --database default
+python manage.py migrate
+```
 
-*(Si usas tu configuración habitual `.env`, omite el parámetro `--settings`.)*
-
----
+Las migraciones crean las tablas. Para inicializar el catálogo consulta `GET /api/servicios/` una vez iniciado el servidor.
 
 ## 5. Creación de usuarios ficticios de prueba
 
@@ -127,8 +108,10 @@ admin = User.objects.create_user(
 Levantar el servidor de desarrollo (apuntando a la base MySQL de pruebas):
 ```powershell
 cd eMeDetailing
-python manage.py runserver --settings=registroClientes.settings_mysql
+python manage.py runserver
 ```
+
+Django crea y elimina una base independiente llamada `test_emedetailing_mysql_dev`. Para ejecutar las pruebas en MySQL, la cuenta debe tener permisos para crear y eliminar esa base temporal y gestionar sus tablas. Reserva ese nombre exclusivamente para pruebas. No uses una base con datos reales.
 
 Ejecutar la suite de pruebas automáticas (regresión web, JWT, CRUD con imagen, permisos, validaciones e integridad de archivos):
 ```powershell
@@ -171,7 +154,7 @@ python manage.py test incomeApp --settings=registroClientes.settings_mysql
 - `telefono`: `912345678` (9 dígitos numéricos)
 - `vehiculo`: `Sedan` (`Citycar`, `Sedan` o `SUV`)
 - `direccion`: `Av Pajaritos 1234, Maipu` (8–60 caracteres)
-- `fechaReserva`: `2026-12-20` (no anterior a hoy)
+- `fechaReserva`: elige una fecha futura disponible en formato `AAAA-MM-DD`. Actualiza también las fechas de ejemplo de las colecciones
 - `horaReserva`: `10:00` (entre `09:00` y `19:00`, bloque de 3 horas sin choque con reservas activas)
 - `fotoVehiculo`: *(archivo `.jpg`, `.jpeg` o `.png`, máximo **5 MB**, validado con Pillow en el servidor)*
 
@@ -184,6 +167,7 @@ python manage.py test incomeApp --settings=registroClientes.settings_mysql
 ```
 
 ### Política de imágenes y almacenamiento
+- Envía `fotoVehiculo` como archivo. El JSON devuelve `foto_url`. Para consultar esa ruta usa el token Bearer del propietario o de un usuario staff.
 - Límite máximo elegido: **5 MB** (`MAX_FOTO_SIZE_MB = 5`), suficiente para fotografías de vehículos desde teléfono sin saturar disco ni red.
 - Al actualizar otros campos con `PUT` o `PATCH` sin enviar `fotoVehiculo`, la fotografía anterior se conserva intacta.
 - Al reemplazar la foto o eliminar un registro, se borra el archivo físico antiguo **solo si ningún otro registro `Ingreso` apunta a esa misma ruta**, evitando eliminar archivos compartidos.
@@ -210,8 +194,10 @@ Las colecciones listas para importar están en `docs/http_clients/` (sin credenc
    - Ve a la pestaña **Body** (`Multipart Form`), haz clic en el selector de archivo de `fotoVehiculo` y elige tu imagen local.
 
 ### Demostración cruzada (Postman <-> Bruno)
+
+Usa siempre el ID que devuelve la creación. Tras eliminar una reserva, la siguiente puede tener un ID diferente. Comprueba el cambio de servicio y dirección y guarda la eliminación para el final.
 1. **En Postman**: ejecuta `01 - Autenticación JWT -> POST Obtener JWT (Usuario 1)` y luego `05 - Demostración Cruzada -> [Paso 1] Crear en Postman (multipart)` adjuntando una foto local. Anota el `id` devuelto.
-2. **En Bruno**: obtén JWT con `01-Auth/01-Obtener-JWT-Usuario1`, coloca ese mismo `id` en la variable `ingreso_id` del environment `Local`, ejecuta `05-Demo-Cruzada/01-Paso2a-Consultar-Desde-Bruno` y luego `02-Paso2b-Editar-Desde-Bruno` (cambia servicio/vehículo/dirección manteniendo la foto).
+2. **En Bruno**: obtén JWT con `01-Auth/01-Obtener-JWT-Usuario1`, coloca ese mismo `id` en la variable `ingreso_id` del environment `Local`, ejecuta `05-Demo-Cruzada/01-Paso2a-Consultar-Desde-Bruno` y luego `02-Paso2b-Editar-Desde-Bruno` (envía servicio, vehículo y dirección manteniendo la foto).
 3. **De vuelta en Postman**: ejecuta `05 - Demostración Cruzada -> [Paso 3] Verificar en Postman Cambio Hecho en Bruno` y comprueba que los cambios persisten y `foto_url` sigue presente.
 
 ---

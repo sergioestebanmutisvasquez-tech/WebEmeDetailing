@@ -1,6 +1,6 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
-
+from django.urls import reverse
 from .models import Ingreso, Servicio
 from .validators import (
     eliminar_archivo_si_no_compartido,
@@ -43,7 +43,7 @@ class IngresoSerializer(serializers.ModelSerializer):
     cliente_username = serializers.CharField(source='cliente.username', read_only=True)
     servicio_fk = serializers.PrimaryKeyRelatedField(read_only=True)
     estado = serializers.ChoiceField(choices=Ingreso.ESTADOS, required=False)
-    fotoVehiculo = serializers.ImageField(required=False, allow_null=True)
+    fotoVehiculo = serializers.ImageField(required=False, allow_null=True, write_only=True)
     foto_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -71,9 +71,10 @@ class IngresoSerializer(serializers.ModelSerializer):
         if not obj.fotoVehiculo:
             return None
         request = self.context.get('request')
-        if request is not None:
-            return request.build_absolute_uri(obj.fotoVehiculo.url)
-        return obj.fotoVehiculo.url
+        ruta = reverse('api_ingresos_foto', args=[obj.pk])
+        if request:
+            return request.build_absolute_uri(ruta)
+        return ruta
 
     def validate_servicio(self, value):
         return _ejecutar_validador(validar_servicio_disponible, value)

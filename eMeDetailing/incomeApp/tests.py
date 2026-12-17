@@ -234,7 +234,9 @@ class ApiIngresoJWTTests(EmeDetailingBaseTestCase):
         self.assertEqual(resp_create.data['cliente'], self.cliente1.id)
         self.assertEqual(resp_create.data['servicio_fk'], self.servicio_express.id)
         self.assertEqual(resp_create.data['estado'], 'Pendiente')
-        self.assertTrue(resp_create.data['foto_url'])
+        self.assertNotIn('fotoVehiculo', resp_create.data)
+        ruta = reverse('api_ingresos_foto', args=[ingreso_id])
+        self.assertEqual(resp_create.data['foto_url'], 'http://testserver' + ruta)
 
         ingreso = Ingreso.objects.get(pk=ingreso_id)
         ruta_foto_1 = ingreso.fotoVehiculo.path
@@ -250,8 +252,14 @@ class ApiIngresoJWTTests(EmeDetailingBaseTestCase):
         self.assertEqual(resp_detail.data['id'], ingreso_id)
 
         # GET foto protegida
-        resp_foto = self.api.get(reverse('api_ingresos_foto', args=[ingreso_id]))
-        self.assertEqual(resp_foto.status_code, status.HTTP_200_OK)
+        resp_foto = self.api.get(
+            reverse('api_ingresos_foto', args=[ingreso_id])
+        )
+        try:
+            self.assertEqual(resp_foto.status_code, status.HTTP_200_OK)
+            self.assertEqual(resp_foto['Content-Type'], 'image/png')
+        finally:
+            resp_foto.close()
 
         # PUT sin enviar fotoVehiculo debe conservar la imagen existente
         resp_put = self.api.put(
